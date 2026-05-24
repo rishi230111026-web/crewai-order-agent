@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Customer Support</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f0f2f5; padding: 20px; }
+        #chat-container { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        #chatbox { height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; margin-bottom: 15px; border-radius: 5px; }
+        .msg { margin-bottom: 10px; padding: 10px; border-radius: 8px; max-width: 80%; line-height: 1.4; }
+        .user-msg { background: #0084ff; color: white; margin-left: auto; border-bottom-right-radius: 0; }
+        .ai-msg { background: #e4e6eb; color: black; margin-right: auto; border-bottom-left-radius: 0; }
+        .input-group { display: flex; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 5px 0 0 5px; outline: none; font-size: 15px; }
+        button { padding: 12px 20px; background: #0084ff; color: white; border: none; border-radius: 0 5px 5px 0; cursor: pointer; font-size: 15px; font-weight: bold; }
+        button:hover { background: #0073e6; }
+    </style>
+</head>
+<body>
+
+<div id="chat-container">
+    <h2>💬 Support Chat</h2>
+    <div id="chatbox">
+        <div class="msg ai-msg">Hi there! How can I help you today?</div>
+    </div>
+    <div class="input-group">
+        <input type="text" id="userInput" placeholder="Type a message...">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+    // Allow pressing "Enter" to send
+    document.getElementById("userInput").addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            sendMessage();
+        }
+    });
+
+    async function sendMessage() {
+        const input = document.getElementById("userInput");
+        const chatbox = document.getElementById("chatbox");
+        const message = input.value.trim();
+        if (!message) return;
+
+        // Display user message
+        chatbox.innerHTML += `<div class="msg user-msg">${message}</div>`;
+        input.value = "";
+        chatbox.scrollTop = chatbox.scrollHeight;
+
+        // Display loading indicator
+        const loadingId = "loading-" + Date.now();
+        chatbox.innerHTML += `<div id="${loadingId}" class="msg ai-msg"><i>Typing...</i></div>`;
+        chatbox.scrollTop = chatbox.scrollHeight;
+
+        try {
+            // Send to FastAPI backend
+            const response = await fetch("http://127.0.0.1:8000/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: message, session_id: "stealth_session_01" })
+            });
+            
+            const data = await response.json();
+            
+            // Show AI response smoothly
+            document.getElementById(loadingId).innerHTML = data.response;
+        } catch (error) {
+            document.getElementById(loadingId).innerHTML = "<b style='color:red;'>Connection error. Is the server running?</b>";
+        }
+        chatbox.scrollTop = chatbox.scrollHeight;
+    }
+</script>
+
+</body>
+</html>
